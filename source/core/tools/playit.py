@@ -261,11 +261,19 @@ class PlayitManager():
         if os.path.exists(self.toml_path):
             with open(self.toml_path, 'r', encoding='utf-8', errors='ignore') as toml:
                 self._send_log(f"loading playit configuration from '{self.toml_path}'")
-                strip_list = "'\" \n"
-                self.config = {
-                    k.strip(strip_list): v.strip(strip_list)
-                    for k, v in (line.split('=', 1) for line in toml.readlines())
-                }
+                strip_list = "'\" \r\n"
+                config = {}
+                for line in toml.readlines():
+                    if not line.strip(): continue
+
+                    # The agent (launched with '--secret-path') may rewrite this file as just the bare secret key
+                    if '=' not in line:
+                        config['secret_key'] = line.strip(strip_list)
+                        continue
+
+                    k, v = line.split('=', 1)
+                    config[k.strip(strip_list)] = v.strip(strip_list)
+                self.config = config
         return bool(self.config)
 
     # Deletes config and starts over
